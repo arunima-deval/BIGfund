@@ -47,6 +47,12 @@ NAME_OVERRIDES = {
     "MICC": "Magnum Ice Cream Co",
 }
 
+# Sector calls that beat the brokerage's classification (edit freely).
+SECTOR_OVERRIDES = {
+    "AEHR": "Industrials", "GPGI": "Industrials", "GT": "Industrials",
+    "SKX": "Consumer discretionary", "VOO": "Index fund", "SPY": "Index fund",
+}
+
 BENCHMARK = "SPY"          # S&P 500 proxy (total return via adjusted closes)
 HISTORY_RANGE = "5y"       # how far back the backtest goes
 RISK_FREE_DEFAULT = 0.036  # used for Sharpe when the CSV's money-market yield isn't available
@@ -116,7 +122,7 @@ def load_fidelity_csv(path):
                 rf = y / 100
             continue
         name = NAME_OVERRIDES.get(sym, g(r, "Description").strip().title())
-        sector = g(r, "Sector").strip()
+        sector = SECTOR_OVERRIDES.get(sym) or g(r, "Sector").strip()
         if sym in SYMBOL_OVERRIDES:
             sym, name, sector = SYMBOL_OVERRIDES[sym]
         if g(r, "Security type").strip() == "Exchange Traded":
@@ -160,7 +166,7 @@ def load_positions_json(path):
             sym, name, sector = SYMBOL_OVERRIDES[sym]
         else:
             name = NAME_OVERRIDES.get(sym, (p.get("description") or sym).title())
-            sector = "Index fund" if p.get("kind") == "etf" else sectors.get(sym, "Other")
+            sector = SECTOR_OVERRIDES.get(sym) or ("Index fund" if p.get("kind") == "etf" else sectors.get(sym, "Other"))
         qty, price, avg = p["units"], p["price"], p.get("avgCost")
         holdings.append({
             "symbol": sym, "name": name, "sector": sector, "qty": qty, "avgCost": avg,
@@ -386,7 +392,6 @@ SYMBOL_ALIASES = {
     "830566105": ("SKX", 1.0),         # Skechers (taken private in 2025)
     "ZZCWAH5S8": ("MICC", 1.0),        # Magnum Ice Cream spin-off
 }
-SECTOR_OVERRIDES = {"SKX": "Consumer discretionary", "VOO": "Index fund", "SPY": "Index fund"}
 NAME_OVERRIDES.setdefault("SKX", "Skechers")
 NAMES_FILE = HERE / "names.json"
 FUND_HISTORY_FILE = HERE / "docs" / "fund_history.json"  # grows each run beyond SnapTrade's 1-year window

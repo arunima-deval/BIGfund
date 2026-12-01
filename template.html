@@ -9,7 +9,7 @@
   --bg:#0d0d0d; --btn:#2c2c2a; --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781;
   --grid:#252523; --rule:#2c2c2a; --axis:#46453f;
   --up:#3fc46a; --down:#ef7a7a; --pill:#1d3a2a; --pill-ink:#7fdc9e; --pill-s:#3e2222; --pill-s-ink:#f29a9a;
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9085e9; --cash:#6b6a64;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9085e9; --s7:#e66767; --cash:#6b6a64;
   --fund:#3987e5; --bench:#d95926;
   background:var(--bg); padding:32px clamp(16px,3vw,44px);
   position:relative; color:var(--ink); font-size:16px; line-height:1.35;
@@ -62,7 +62,9 @@
 .bigd .tl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
 .bigd .tl .gr{height:8px;width:140px;border-radius:4px}
 /* sector small multiples */
-.bigd .sectors{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:28px 40px;margin-top:6px}
+.bigd .sectors{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:24px 24px;margin-top:6px}
+.bigd .sct h4{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigd .sct .syms{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bigd .sct .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
 .bigd .sct .syms{font-size:13px;color:var(--muted);margin:0 0 6px}
 .bigd .sct .nums{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;font-size:14px;color:var(--ink-2);white-space:nowrap;margin:2px 0}
@@ -293,7 +295,7 @@ function render(DATA){
     var W = box.clientWidth; if (!W) return;
     box.innerHTML = '';
     var n = A.length, Hh = opts.height, small = opts.small;
-    var ml = small ? 36 : 44, mr = small ? 60 : 64, mt = 8, mb = small ? 20 : 24, fs = small ? 12 : 13;
+    var mini = opts.mini, ml = mini ? 32 : small ? 36 : 44, mr = mini ? 8 : small ? 60 : 64, mt = 8, mb = small ? 20 : 24, fs = small ? 12 : 13;
     var all = A.concat(B), lo = Math.min(0, Math.min.apply(null,all)), hi = Math.max(0, Math.max.apply(null,all));
     var step = niceStep((hi-lo)||1, small ? 3 : 4);
     lo = Math.floor(lo/step)*step; hi = Math.ceil(hi/step)*step;
@@ -320,8 +322,8 @@ function render(DATA){
     var aEnd = A[n-1], bEnd = B[n-1], ya = sy(aEnd), yb = sy(bEnd);
     if (Math.abs(ya-yb) < 15){ var m=(ya+yb)/2, up = ya<=yb ? -1 : 1; ya = m+up*7.5; yb = m-up*7.5; }
     [[ya,aEnd,'var(--fund)'],[yb,bEnd,'var(--bench)']].forEach(function(e){
-      el('circle',{cx:sx(n-1),cy:sy(e[1]),r:4,fill:e[2],stroke:'var(--bg)','stroke-width':2},svg);
-      el('text',{x:sx(n-1)+9,y:e[0],'dominant-baseline':'central','font-size':small?13:14,'font-weight':600,fill:'var(--ink)'},svg).textContent = pct(e[1]);
+      el('circle',{cx:sx(n-1),cy:sy(e[1]),r:mini?3:4,fill:e[2],stroke:'var(--bg)','stroke-width':2},svg);
+      if (!mini) el('text',{x:sx(n-1)+9,y:e[0],'dominant-baseline':'central','font-size':small?13:14,'font-weight':600,fill:'var(--ink)'},svg).textContent = pct(e[1]);
     });
     var xh = el('line',{y1:mt,y2:Hh-mb,stroke:'var(--axis)','stroke-width':1,opacity:0},svg);
     var da = el('circle',{r:4,fill:'var(--fund)',stroke:'var(--bg)','stroke-width':2,opacity:0},svg);
@@ -365,7 +367,7 @@ function render(DATA){
     var secCharts = secNames.map(function(name){
       var s = HI.sectors[name];
       var div = document.createElement('div'); div.className = 'sct';
-      div.innerHTML = '<div class="top"><h4>'+esc(name)+'</h4><span class="syms">'+esc(s.symbols.join(' · '))+
+      div.innerHTML = '<div class="top"><h4 title="'+esc(name)+'">'+esc(name)+'</h4><span class="syms">'+esc(s.symbols.join(' · '))+
         ((s.past||[]).length ? '<span title="'+esc(s.past.join(', '))+'">'+(s.symbols.length?' · ':'')+'+'+s.past.length+' past</span>' : '')+'</span></div>'+
         '<div class="nums" data-n></div><div class="cv"></div>';
       secBox.appendChild(div);
@@ -391,7 +393,7 @@ function render(DATA){
     }
     function drawSectors(){
       // balanced rows: 5 sectors -> 3+2, not 4+1
-      var maxCols = Math.max(1, Math.floor((secBox.clientWidth+40) / 300)), k = secCharts.length;
+      var maxCols = Math.max(1, Math.floor((secBox.clientWidth+24) / 180)), k = secCharts.length;
       secBox.style.setProperty('--cols', Math.ceil(k / Math.ceil(k / Math.min(maxCols, k || 1))));
       var s0 = startIdx(), dates = D.slice(s0), B = rebase(HI.bench, s0), n = B.length;
       secCharts.forEach(function(c){
@@ -403,7 +405,7 @@ function render(DATA){
         }
         c.nums.innerHTML = '<span><b class="'+cls(A[n-1])+'">'+pct(A[n-1])+'</b></span><span>'+pts(d)+' vs. S&amp;P</span>'+
           (rs ? '<span>Sharpe '+num(rs.sharpe,2)+'</span>' : '');
-        drawCompare(c.cv, dates, A, B, {height:150, ticks:3, aLabel:c.name, small:true});
+        drawCompare(c.cv, dates, A, B, {height:140, ticks:2, aLabel:c.name, small:true, mini: c.cv.clientWidth < 260});
       });
     }
     function drawAll(){ drawMain(); drawSectors(); }
@@ -484,8 +486,9 @@ function render(DATA){
   // ---------- allocation (fixed color per sector, never by rank) ----------
   (function(){
     var SECTOR_COLOR = {
-      'Information technology':'var(--s1)', 'Health care':'var(--s2)', 'Consumer discretionary':'var(--s3)',
-      'Financials':'var(--s4)', 'Consumer staples':'var(--s5)', 'Index fund':'var(--s6)', 'Cash':'var(--cash)'
+      'Information technology':'var(--s1)', 'Health care':'var(--s2)', 'Industrials':'var(--s3)',
+      'Financials':'var(--s4)', 'Consumer staples':'var(--s5)', 'Index fund':'var(--s6)',
+      'Consumer discretionary':'var(--s7)', 'Cash':'var(--cash)'
     };
     var spare = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
     var by = {};
