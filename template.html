@@ -22,13 +22,13 @@
 .bigd .h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:0 0 18px}
 .bigd .h h2{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
 .bigd .h p{margin:0;color:var(--muted);font-size:15px}
-.bigd .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.bigd .kpi{padding:0 20px;border-left:1px solid var(--rule)}
+.bigd .kpis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px 0}
+.bigd .kpi{padding:0 14px;border-left:1px solid var(--rule);min-width:0}
 .bigd .kpi:first-child{border-left:0;padding-left:0}
-.bigd .kpi .l{font-size:15px;color:var(--ink-2)}
-.bigd .kpi .v{font-size:34px;font-weight:600;letter-spacing:-.015em;line-height:1.15}
-.bigd .kpi .s{font-size:14px;color:var(--muted)}
-.bigd .kpis.risk{margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
+.bigd .kpi .l{font-size:14px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigd .kpi .v{font-size:clamp(22px,2vw,30px);font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.bigd .kpi .s{font-size:13px;color:var(--muted)}
+@media (max-width:1300px){ .bigd .kpis{grid-template-columns:repeat(4,minmax(0,1fr))} .bigd .kpi:nth-child(5){border-left:0;padding-left:0} }
 .bigd .kpi .rg{color:var(--muted)}
 .bigd .up{color:var(--up)} .bigd .down{color:var(--down)}
 .bigd .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px}
@@ -119,7 +119,7 @@
 @media (max-width:900px){ .bigd .duo{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:760px){
   .bigd .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
-  .bigd .kpi:nth-child(3){border-left:0;padding-left:0}
+  .bigd .kpi:nth-child(odd){border-left:0;padding-left:0} .bigd .kpi:nth-child(even){border-left:1px solid var(--rule);padding-left:12px}
   .bigd .stats{grid-template-columns:repeat(2,minmax(0,1fr))} .bigd .stats>div:nth-child(3){border-left:0;padding-left:0}
   .bigd .hst{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -133,13 +133,12 @@
   <p data-asof></p>
 </div>
 
-<div class="kpis">
+<div class="kpis" data-kpis>
   <div class="kpi"><div class="l">Total assets</div><div class="v" data-k="total"></div><div class="s" data-k="totalS"></div></div>
   <div class="kpi"><div class="l">Invested</div><div class="v" data-k="inv"></div><div class="s" data-k="invS"></div></div>
   <div class="kpi"><div class="l">Unrealized return</div><div class="v" data-k="ret"></div><div class="s" data-k="retS"></div></div>
   <div class="kpi"><div class="l">Today</div><div class="v" data-k="day"></div><div class="s" data-k="dayS"></div></div>
 </div>
-<div class="kpis risk" data-stats></div>
 
 <section class="duo">
   <div data-perfcard>
@@ -351,7 +350,7 @@ function render(DATA){
     $('[data-perftitle]').innerHTML = (ACTUAL ? 'Fund' : 'Current holdings') + ' vs. S&amp;P 500';
     var fundFirst = 0; while (fundFirst < N && HI.fund[fundFirst] == null) fundFirst++;
     var cur = '1Y';
-    var box = $('[data-perf]'), cmp = $('[data-cmp]'), stats = $('[data-stats]'), secBox = $('[data-sectors]');
+    var box = $('[data-perf]'), cmp = $('[data-cmp]'), kpis = $('[data-kpis]'), secBox = $('[data-sectors]');
     makeToggle($('[data-rng]'), RANGES.map(function(r){return r[0];}), cur, function(v){ cur=v; drawAll(); });
     function startIdx(){
       var r = RANGES.filter(function(x){return x[0]===cur;})[0];
@@ -381,13 +380,13 @@ function render(DATA){
         '<div><div class="l"><span class="key" style="background:var(--bench)"></span>S&amp;P 500</div><div class="v">'+pct(B[n-1])+'</div></div>'+
         '<div><div class="l">Difference</div><div class="v '+cls(F[n-1]-B[n-1])+'">'+pts(F[n-1]-B[n-1])+'</div></div>';
       var fs = riskStats(HI.fund.slice(s0), HI.bench.slice(s0)), bs = riskStats(HI.bench.slice(s0), HI.bench.slice(s0));
-      stats.innerHTML = fs ? [
+      [].slice.call(kpis.querySelectorAll('.rk')).forEach(function(e){ e.remove(); });
+      if (fs) kpis.insertAdjacentHTML('beforeend', [
         ['Sharpe ratio', num(fs.sharpe,2), num(bs.sharpe,2)],
         ['Volatility', fs.vol.toFixed(1)+'%', bs.vol.toFixed(1)+'%'],
         ['Max drawdown', pct(fs.mdd), pct(bs.mdd)],
         ['Beta', num(fs.beta,2), '1.00']
-      ].map(function(s){ return '<div class="kpi"><div class="l">'+s[0]+' <span class="rg">· '+cur+'</span></div><div class="v">'+s[1]+'</div><div class="s">S&amp;P 500: '+s[2]+'</div></div>'; }).join('')
-        : '<div class="kpi"><div class="l">Risk stats need at least a month of data.</div></div>';
+      ].map(function(s){ return '<div class="kpi rk"><div class="l">'+s[0]+' <span class="rg">· '+cur+'</span></div><div class="v">'+s[1]+'</div><div class="s">S&amp;P 500: '+s[2]+'</div></div>'; }).join(''));
       drawCompare(box, dates, F, B, {height: box.clientWidth<520?220:270, ticks: box.clientWidth<520?3:4, aLabel:FUND_LABEL});
     }
     function drawSectors(){
