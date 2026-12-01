@@ -668,6 +668,8 @@ def main(path):
     docs = HERE / "docs"
     docs.mkdir(exist_ok=True)
     (docs / "data.json").write_text(payload)
+    (docs / "dashboard.html").write_text(snippet)                       # what embed.js loads
+    (docs / "embed.js").write_text((HERE / "embed.js").read_text())
     (docs / "index.html").write_text(page.replace(DATA_URL, "") if DATA_URL else page)
     print(f"Built dashboard.html ({len(holdings)} holdings, as of {data['asOf']}, rf {rf:.2%})")
 
