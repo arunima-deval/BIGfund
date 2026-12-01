@@ -70,8 +70,8 @@
 .bigd .sct .syms{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bigd .sct .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
 .bigd .sct .syms{font-size:13px;color:var(--muted);margin:0 0 6px}
-.bigd .sct .nums{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;font-size:14px;color:var(--ink-2);white-space:nowrap;margin:2px 0}
-.bigd .sct .nums b{font-size:18px;font-weight:600}
+.bigd .sct .nums{display:flex;flex-wrap:nowrap;align-items:baseline;gap:0 8px;font-size:14px;color:var(--ink-2);white-space:nowrap;margin:2px 0;overflow:hidden}
+.bigd .sct .nums b{font-size:1.25em;font-weight:600}
 .bigd .sct .cv{position:relative}
 /* allocation */
 .bigd .alloc .row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
@@ -295,6 +295,12 @@ function render(DATA){
       out.beta = vb ? cov/vb : null; }
     return out;
   }
+  // shrink a one-line row's font until it fits its box (never below 10px)
+  function fitLine(node){
+    node.style.fontSize = '';
+    var fs = parseFloat(getComputedStyle(node).fontSize);
+    while (node.scrollWidth > node.clientWidth + 1 && fs > 10){ fs -= 0.5; node.style.fontSize = fs + 'px'; }
+  }
   function niceStep(span, n){
     var raw = span/n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/mag;
     return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag;
@@ -416,6 +422,7 @@ function render(DATA){
         }
         c.nums.innerHTML = '<span><b class="'+cls(A[n-1])+'">'+pct(A[n-1])+'</b></span><span>'+pts(d)+' vs. '+esc(etf)+'</span>'+
           (rs ? '<span>Sharpe '+num(rs.sharpe,2)+'</span>' : '');
+        fitLine(c.nums);
         drawCompare(c.cv, dates, A, SB, {height:140, ticks:2, aLabel:c.name, bLabel:etf, small:true, mini: c.cv.clientWidth < 260});
       });
     }
