@@ -4,7 +4,7 @@
   "ALGT": "Industrials",
   "AMBA": "Information technology",
   "AMC": "Communication services",
-  "ANAB": "Health care",
+  "ANAB": "Healthcare",
   "ASML": "Information technology",
   "AVGO": "Information technology",
   "CAKE": "Consumer discretionary",
@@ -15,8 +15,8 @@
   "GPGI": "Information technology",
   "GT": "Consumer discretionary",
   "HOOD": "Financials",
-  "ISRG": "Health care",
-  "JAZZ": "Health care",
+  "ISRG": "Healthcare",
+  "JAZZ": "Healthcare",
   "JBL": "Information technology",
   "JETS": "ETF",
   "MICC": "Consumer staples",
@@ -32,6 +32,6 @@
   "TJX": "Consumer discretionary",
   "UNLYF": "Consumer staples",
   "VOO": "Index fund",
-  "VRTX": "Health care",
+  "VRTX": "Healthcare",
   "WING": "Consumer discretionary"
 }

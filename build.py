@@ -59,7 +59,7 @@ SECTOR_OVERRIDES = {
 
 # Each sector is compared with its SPDR sector ETF instead of the whole S&P 500.
 SECTOR_ETFS = {
-    "Information technology": "XLK", "Health care": "XLV", "Industrials": "XLI",
+    "Information technology": "XLK", "Healthcare": "XLV", "Industrials": "XLI",
     "Financials": "XLF", "Consumer staples": "XLP", "Consumer discretionary": "XLY",
     "Communication services": "XLC", "Energy": "XLE", "Materials": "XLB",
     "Real estate": "XLRE", "Utilities": "XLU",
@@ -137,6 +137,8 @@ def load_fidelity_csv(path):
             continue
         name = NAME_OVERRIDES.get(sym, g(r, "Description").strip().title())
         sector = SECTOR_OVERRIDES.get(sym) or g(r, "Sector").strip()
+        if sector.lower() == "health care":
+            sector = "Healthcare"
         if sym in SYMBOL_OVERRIDES:
             sym, name, sector = SYMBOL_OVERRIDES[sym]
         if g(r, "Security type").strip() == "Exchange Traded":
@@ -434,7 +436,7 @@ NAMES_FILE = HERE / "names.json"
 FUND_HISTORY_FILE = HERE / "docs" / "fund_history.json"  # grows each run beyond SnapTrade's 1-year window
 YAHOO_SECTORS = {
     "Technology": "Information technology", "Consumer Cyclical": "Consumer discretionary",
-    "Consumer Defensive": "Consumer staples", "Healthcare": "Health care",
+    "Consumer Defensive": "Consumer staples", "Healthcare": "Healthcare",
     "Financial Services": "Financials", "Communication Services": "Communication services",
     "Industrials": "Industrials", "Energy": "Energy", "Basic Materials": "Materials",
     "Real Estate": "Real estate", "Utilities": "Utilities",
