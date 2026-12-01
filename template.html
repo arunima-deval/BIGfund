@@ -238,7 +238,8 @@ function render(DATA){
   $('[data-asof]').textContent = 'Last updated ' + upd;
   var set = function(k, html, c){ var el=$('[data-k="'+k+'"]'); el.innerHTML=html; if(c) el.className += ' '+c; };
   set('total', money(total));
-  set('totalS', H.length + ' positions · ' + Object.keys(DATA.cash).length + ' accounts');
+  var nAcct = Object.keys(DATA.cash).length;
+  set('totalS', H.length + ' positions' + (nAcct > 1 ? ' · ' + nAcct + ' accounts' : ''));
   set('inv', money(invested));
   set('invS', (invested/total*100).toFixed(0) + '% invested · ' + money(cashTotal) + ' cash');
   set('ret', pct(gain/cost*100), cls(gain));

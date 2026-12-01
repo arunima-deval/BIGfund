@@ -35,6 +35,10 @@ HERE = Path(__file__).resolve().parent
 ACCOUNT_LABELS = {"0557": "Active portfolio", "9943": "Index sleeve",
                   "f032": "Active portfolio", "d5d8": "Index sleeve"}
 
+# Only these accounts count as "the fund" (last 4 of the Fidelity number / SnapTrade id).
+# The index sleeve (VOO + money market) is left out.
+FUND_ACCOUNTS = {"0557", "f032"}
+
 # Fidelity sometimes shows internal IDs instead of tickers: id -> (ticker, name, sector)
 SYMBOL_OVERRIDES = {"ZZCWAH5S8": ("MICC", "Magnum Ice Cream Co", "Consumer staples")}
 
@@ -120,6 +124,8 @@ def load_fidelity_csv(path):
         if len(r) < 10 or not r[0].strip():
             continue  # disclaimer / blank lines
         acct = r[0].strip()
+        if acct[-4:] not in FUND_ACCOUNTS:
+            continue
         label = ACCOUNT_LABELS.get(acct[-4:], f"Account {acct[-4:]}")
         sym = g(r, "Symbol").strip().rstrip("*")
         value = num(g(r, "Current value")) or 0.0

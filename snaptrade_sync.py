@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENV_FILE = HERE / ".env"
 sys.path.insert(0, str(HERE))
-from build import ACCOUNT_LABELS  # noqa: E402
+from build import ACCOUNT_LABELS, FUND_ACCOUNTS  # noqa: E402
 
 
 def load_env():
@@ -104,6 +104,9 @@ def export(out="positions.json"):
     accounts = accounts.get("results", accounts) if isinstance(accounts, dict) else accounts
     if not accounts:
         sys.exit("No accounts connected yet - run `python3 snaptrade_sync.py connect` first.")
+    accounts = [a for a in accounts if str(a.get("id"))[-4:] in FUND_ACCOUNTS]
+    if not accounts:
+        sys.exit(f"None of the connected accounts match FUND_ACCOUNTS {sorted(FUND_ACCOUNTS)} in build.py.")
 
     positions, cash = {}, {}
     for a in accounts:
