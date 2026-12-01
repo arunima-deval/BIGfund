@@ -28,6 +28,8 @@
 .bigd .kpi .l{font-size:15px;color:var(--ink-2)}
 .bigd .kpi .v{font-size:34px;font-weight:600;letter-spacing:-.015em;line-height:1.15}
 .bigd .kpi .s{font-size:14px;color:var(--muted)}
+.bigd .kpis.risk{margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
+.bigd .kpi .rg{color:var(--muted)}
 .bigd .up{color:var(--up)} .bigd .down{color:var(--down)}
 .bigd .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px}
 .bigd .duo>div{display:flex;flex-direction:column;min-width:0}
@@ -137,20 +139,20 @@
   <div class="kpi"><div class="l">Unrealized return</div><div class="v" data-k="ret"></div><div class="s" data-k="retS"></div></div>
   <div class="kpi"><div class="l">Today</div><div class="v" data-k="day"></div><div class="s" data-k="dayS"></div></div>
 </div>
+<div class="kpis risk" data-stats></div>
 
 <section class="duo">
   <div data-perfcard>
     <div class="ph">
-      <div><h3 data-perftitle>Fund vs. S&amp;P 500</h3><p class="sub" data-perfsub></p></div>
+      <div><h3 data-perftitle>Fund vs. S&amp;P 500</h3></div>
       <div class="rng" role="group" aria-label="Time range" data-rng></div>
     </div>
     <div class="cmp" data-cmp></div>
     <div data-perf></div>
-    <div class="stats" data-stats></div>
   </div>
   <div>
     <div class="ph">
-      <div><h3>Heatmap</h3><p class="sub">Size is position size, color is return. Excludes cash.</p></div>
+      <div><h3>Heatmap</h3></div>
       <div class="rng" role="group" aria-label="Return period" data-hmode></div>
     </div>
     <div data-tree></div>
@@ -160,7 +162,7 @@
 
 <section data-sectorsec>
   <div class="ph">
-    <div><h3>Sector performance vs. S&amp;P 500</h3><p class="sub" data-sectorsub></p></div>
+    <div><h3>Sector performance vs. S&amp;P 500</h3></div>
   </div>
   <div class="sectors" data-sectors></div>
 </section>
@@ -347,8 +349,6 @@ function render(DATA){
     var RANGES = [['1M',1],['3M',3],['6M',6],['YTD',0],['1Y',12],['All',-1]];
     var ACTUAL = HI.mode === 'actual', FUND_LABEL = ACTUAL ? 'Fund' : 'Current holdings';
     $('[data-perftitle]').innerHTML = (ACTUAL ? 'Fund' : 'Current holdings') + ' vs. S&amp;P 500';
-    $('[data-perfsub]').textContent = ACTUAL ? 'Actual total return of both accounts, including cash'
-                                             : 'Today’s positions held unchanged, ex-cash';
     var fundFirst = 0; while (fundFirst < N && HI.fund[fundFirst] == null) fundFirst++;
     var cur = '1Y';
     var box = $('[data-perf]'), cmp = $('[data-cmp]'), stats = $('[data-stats]'), secBox = $('[data-sectors]');
@@ -386,8 +386,8 @@ function render(DATA){
         ['Volatility', fs.vol.toFixed(1)+'%', bs.vol.toFixed(1)+'%'],
         ['Max drawdown', pct(fs.mdd), pct(bs.mdd)],
         ['Beta', num(fs.beta,2), '1.00']
-      ].map(function(s){ return '<div><div class="l">'+s[0]+'</div><div class="v">'+s[1]+'</div><div class="b">S&amp;P '+s[2]+'</div></div>'; }).join('')
-        : '<div><div class="l">Risk stats need at least a month of data.</div></div>';
+      ].map(function(s){ return '<div class="kpi"><div class="l">'+s[0]+' <span class="rg">· '+cur+'</span></div><div class="v">'+s[1]+'</div><div class="s">S&amp;P 500: '+s[2]+'</div></div>'; }).join('')
+        : '<div class="kpi"><div class="l">Risk stats need at least a month of data.</div></div>';
       drawCompare(box, dates, F, B, {height: box.clientWidth<520?220:270, ticks: box.clientWidth<520?3:4, aLabel:FUND_LABEL});
     }
     function drawSectors(){
@@ -395,8 +395,6 @@ function render(DATA){
       var maxCols = Math.max(1, Math.floor((secBox.clientWidth+40) / 300)), k = secCharts.length;
       secBox.style.setProperty('--cols', Math.ceil(k / Math.ceil(k / Math.min(maxCols, k || 1))));
       var s0 = startIdx(), dates = D.slice(s0), B = rebase(HI.bench, s0), n = B.length;
-      $('[data-sectorsub]').textContent = (ACTUAL ? 'Each sector’s actual holdings day by day, including shorts and positions since closed'
-                                                  : 'Each sector’s current holdings, held unchanged') + ' · '+cur+' · uses the range selected above';
       secCharts.forEach(function(c){
         var A = rebase(c.s.series, s0), d = A[n-1]-B[n-1], rs = riskStats(c.s.series.slice(s0));
         if (!rs){   // sector held nothing during this range
