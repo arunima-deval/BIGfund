@@ -655,8 +655,7 @@ def main(path):
     payload = json.dumps(data, separators=(",", ":"))
 
     template = (HERE / "template.html").read_text()
-    logo = "data:image/png;base64," + base64.b64encode((HERE / "brand" / "big-logo-white.png").read_bytes()).decode()
-    snippet = (template.replace("/*__DATA__*/null", payload).replace("__LOGO__", logo)
+    snippet = (template.replace("/*__DATA__*/null", payload)
                        .replace("__DATA_URL__", DATA_URL))
     (HERE / "dashboard.html").write_text(snippet)
     page = ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
