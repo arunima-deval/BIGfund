@@ -1,0 +1,6 @@
+.env
+*.csv
+positions.json
+preview.html
+__pycache__/
+!closed_positions.csv

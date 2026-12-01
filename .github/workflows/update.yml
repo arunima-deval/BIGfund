@@ -1,0 +1,38 @@
+name: Update dashboard
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # weekdays ~5:30pm ET, after the close
+  workflow_dispatch: {}         # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install snaptrade-python-sdk
+      - name: Pull positions from Fidelity via SnapTrade
+        env:
+          SNAPTRADE_CLIENT_ID: ${{ secrets.SNAPTRADE_CLIENT_ID }}
+          SNAPTRADE_CONSUMER_KEY: ${{ secrets.SNAPTRADE_CONSUMER_KEY }}
+          SNAPTRADE_USER_ID: ${{ secrets.SNAPTRADE_USER_ID }}
+          SNAPTRADE_USER_SECRET: ${{ secrets.SNAPTRADE_USER_SECRET }}
+          SNAPTRADE_KEY_TYPE: ${{ vars.SNAPTRADE_KEY_TYPE || 'personal' }}
+        run: python snaptrade_sync.py export
+      - name: Build
+        env:
+          BIG_DATA_URL: ${{ vars.BIG_DATA_URL }}
+        run: python build.py positions.json
+      - name: Commit updated data
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add docs dashboard.html logos sectors.json names.json
+          git diff --cached --quiet || git commit -m "Update dashboard data"
+          git push
