@@ -53,6 +53,14 @@ SECTOR_OVERRIDES = {
     "SKX": "Consumer discretionary", "VOO": "Index fund", "SPY": "Index fund",
 }
 
+# Each sector is compared with its SPDR sector ETF instead of the whole S&P 500.
+SECTOR_ETFS = {
+    "Information technology": "XLK", "Health care": "XLV", "Industrials": "XLI",
+    "Financials": "XLF", "Consumer staples": "XLP", "Consumer discretionary": "XLY",
+    "Communication services": "XLC", "Energy": "XLE", "Materials": "XLB",
+    "Real estate": "XLRE", "Utilities": "XLU",
+}
+
 BENCHMARK = "SPY"          # S&P 500 proxy (total return via adjusted closes)
 HISTORY_RANGE = "5y"       # how far back the backtest goes
 RISK_FREE_DEFAULT = 0.036  # used for Sharpe when the CSV's money-market yield isn't available
@@ -336,6 +344,29 @@ def backtest(holdings, market):
     }
 
 
+def attach_sector_etfs(history, market):
+    """Add each sector's ETF as its comparison line (falls back to the S&P 500)."""
+    dates = [date.fromisoformat(d) for d in history["dates"]]
+    for sec, v in history["sectors"].items():
+        etf = SECTOR_ETFS.get(sec)
+        if etf and etf not in market:
+            try:
+                market[etf] = fetch_market(etf)
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! no market data for {etf}: {e}")
+        m = market.get(etf) if etf else None
+        if not m:
+            v["etf"], v["bench"] = "S&P 500", history["bench"]
+            continue
+        series, last = [], None
+        for d in dates:
+            last = m["adj"].get(d, last)
+            series.append(last)
+        first = next((x for x in series if x), None)
+        v["etf"] = etf
+        v["bench"] = [round((x or first) / first * 100, 3) for x in series]
+
+
 def load_closed(path=None):
     """closed_positions.csv: Symbol,Name,Sector,Side,Opened,Closed,Shares,Entry,Exit,Memo"""
     path = path or HERE / "closed_positions.csv"
@@ -605,6 +636,7 @@ def main(path):
     if BENCHMARK in market:
         history = (actual_history(src, holdings, market) if src.get("balances") and src.get("trades")
                    else backtest(holdings, market))
+        attach_sector_etfs(history, market)
     if not history:
         print("  ! skipped performance chart (no benchmark data)")
 
@@ -617,7 +649,8 @@ def main(path):
     payload = json.dumps(data, separators=(",", ":"))
 
     template = (HERE / "template.html").read_text()
-    snippet = (template.replace("/*__DATA__*/null", payload)
+    logo = "data:image/png;base64," + base64.b64encode((HERE / "brand" / "big-logo-white.png").read_bytes()).decode()
+    snippet = (template.replace("/*__DATA__*/null", payload).replace("__LOGO__", logo)
                        .replace("__DATA_URL__", DATA_URL))
     (HERE / "dashboard.html").write_text(snippet)
     page = ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"

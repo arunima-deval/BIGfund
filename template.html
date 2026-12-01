@@ -20,6 +20,9 @@
 .bigd a{color:inherit}
 .bigd section{border-top:1px solid var(--rule);padding-top:20px;margin-top:24px}
 .bigd .h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:0 0 18px}
+.bigd .brand{display:flex;align-items:center;gap:18px;min-width:0}
+.bigd .brand img{height:46px;width:auto;flex-shrink:0}
+.bigd .h{align-items:center}
 .bigd .h h2{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
 .bigd .h p{margin:0;color:var(--muted);font-size:15px}
 .bigd .kpis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px 0}
@@ -125,13 +128,16 @@
   .bigd .stats{grid-template-columns:repeat(2,minmax(0,1fr))} .bigd .stats>div:nth-child(3){border-left:0;padding-left:0}
   .bigd .hst{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media (max-width:600px){ .bigd{padding:20px 14px} .bigd .kpi{padding:0 12px} .bigd .kpi .v{font-size:26px} .bigd .h h2{font-size:28px}
+@media (max-width:600px){ .bigd .brand img{height:34px} .bigd .brand{gap:12px} .bigd{padding:20px 14px} .bigd .kpi{padding:0 12px} .bigd .kpi .v{font-size:26px} .bigd .brand{display:flex;align-items:center;gap:18px;min-width:0}
+.bigd .brand img{height:46px;width:auto;flex-shrink:0}
+.bigd .h{align-items:center}
+.bigd .h h2{font-size:28px}
   .bigd .hrow{grid-template-columns:48px minmax(0,1fr) auto} .bigd .logo{width:48px;height:36px} .bigd .logo img{max-width:40px;max-height:28px}
   .bigd .hst,.bigd .sp,.bigd .meta{grid-column:1 / -1} .bigd .nm{font-size:18px} .bigd .ret .p{font-size:22px} }
 </style>
 
 <div class="h">
-  <h2>Fund performance</h2>
+  <div class="brand"><img src="__LOGO__" alt="Berkeley Investment Group"><h2>Berkeley Investment Group Fund Performance</h2></div>
   <p data-asof></p>
 </div>
 
@@ -163,7 +169,7 @@
 
 <section data-sectorsec>
   <div class="ph">
-    <div><h3>Sector performance vs. S&amp;P 500</h3></div>
+    <div><h3>Sector performance vs. sector ETFs</h3></div>
   </div>
   <div class="sectors" data-sectors></div>
 </section>
@@ -226,7 +232,10 @@ function render(DATA){
   function shortDay(d){ return (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2); }
 
   // ---------- header + KPIs ----------
-  $('[data-asof]').textContent = 'Holdings as of ' + DATA.asOf;
+  var upd = DATA.asOf;
+  try { if (DATA.builtAt) upd = new Date(DATA.builtAt).toLocaleString('en-US',
+          {timeZone:'America/New_York', month:'long', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'}) + ' ET'; } catch(e){}
+  $('[data-asof]').textContent = 'Last updated ' + upd;
   var set = function(k, html, c){ var el=$('[data-k="'+k+'"]'); el.innerHTML=html; if(c) el.className += ' '+c; };
   set('total', money(total));
   set('totalS', H.length + ' positions · ' + Object.keys(DATA.cash).length + ' accounts');
@@ -301,7 +310,7 @@ function render(DATA){
     lo = Math.floor(lo/step)*step; hi = Math.ceil(hi/step)*step;
     var sx = function(i){ return ml + i/(n-1||1)*(W-ml-mr); };
     var sy = function(v){ return mt + (hi-v)/(hi-lo||1)*(Hh-mt-mb); };
-    var svg = el('svg',{width:W,height:Hh,role:'img','aria-label':opts.aLabel+' vs. S&P 500'},box);
+    var svg = el('svg',{width:W,height:Hh,role:'img','aria-label':opts.aLabel+' vs. '+(opts.bLabel||'S&P 500')},box);
     for (var t=lo; t<=hi+1e-9; t+=step){
       var y = sy(t), zero = Math.abs(t)<1e-9;
       el('line',{x1:ml,x2:W-mr,y1:y,y2:y,stroke:zero?'var(--axis)':'var(--grid)','stroke-width':1},svg);
@@ -336,7 +345,7 @@ function render(DATA){
       xh.setAttribute('x1',x); xh.setAttribute('x2',x); xh.setAttribute('opacity',1);
       da.setAttribute('cx',x); da.setAttribute('cy',sy(A[i])); da.setAttribute('opacity',1);
       db.setAttribute('cx',x); db.setAttribute('cy',sy(B[i])); db.setAttribute('opacity',1);
-      showTip('<b>'+fmtDay(dates[i])+'</b><br>'+esc(opts.aLabel)+': <b>'+pct(A[i])+'</b><br>S&amp;P 500: <b>'+pct(B[i])+'</b><br>'+
+      showTip('<b>'+fmtDay(dates[i])+'</b><br>'+esc(opts.aLabel)+': <b>'+pct(A[i])+'</b><br>'+esc(opts.bLabel||'S&P 500')+': <b>'+pct(B[i])+'</b><br>'+
         '<span class="m">Difference '+pts(A[i]-B[i])+'</span>', ev);
     });
     hit.addEventListener('mouseleave',function(){ hideTip(); [xh,da,db].forEach(function(e){e.setAttribute('opacity',0);}); });
@@ -397,15 +406,16 @@ function render(DATA){
       secBox.style.setProperty('--cols', Math.ceil(k / Math.ceil(k / Math.min(maxCols, k || 1))));
       var s0 = startIdx(), dates = D.slice(s0), B = rebase(HI.bench, s0), n = B.length;
       secCharts.forEach(function(c){
-        var A = rebase(c.s.series, s0), d = A[n-1]-B[n-1], rs = riskStats(c.s.series.slice(s0));
+        var SB = rebase(c.s.bench || HI.bench, s0), etf = c.s.etf || 'S&P 500';
+        var A = rebase(c.s.series, s0), d = A[n-1]-SB[n-1], rs = riskStats(c.s.series.slice(s0));
         if (!rs){   // sector held nothing during this range
           c.nums.innerHTML = '<span>No positions held in this period</span>';
           c.cv.innerHTML = '<div style="height:150px;border:1px dashed var(--rule);border-radius:6px"></div>';
           return;
         }
-        c.nums.innerHTML = '<span><b class="'+cls(A[n-1])+'">'+pct(A[n-1])+'</b></span><span>'+pts(d)+' vs. S&amp;P</span>'+
+        c.nums.innerHTML = '<span><b class="'+cls(A[n-1])+'">'+pct(A[n-1])+'</b></span><span>'+pts(d)+' vs. '+esc(etf)+'</span>'+
           (rs ? '<span>Sharpe '+num(rs.sharpe,2)+'</span>' : '');
-        drawCompare(c.cv, dates, A, B, {height:140, ticks:2, aLabel:c.name, small:true, mini: c.cv.clientWidth < 260});
+        drawCompare(c.cv, dates, A, SB, {height:140, ticks:2, aLabel:c.name, bLabel:etf, small:true, mini: c.cv.clientWidth < 260});
       });
     }
     function drawAll(){ drawMain(); drawSectors(); }
@@ -524,9 +534,8 @@ function render(DATA){
       var list = closed ? CLOSED.slice().sort(function(a,b){ return (b.closedOn||'').localeCompare(a.closedOn||''); })
                         : H.slice().sort(function(a,b){ return b.value-a.value; });
       sub.textContent = closed
-        ? CLOSED.length + ' closed position' + (CLOSED.length===1?'':'s') + ' · realized returns · most recently closed first' +
-          ((DATA.unmatched||[]).length ? ' · not shown (bought before the trade history begins): '+DATA.unmatched.join(', ') : '')
-        : H.length + ' open positions · sorted by size · Sharpe uses a '+(RF*100).toFixed(2)+'% risk-free rate';
+        ? ((DATA.unmatched||[]).length ? 'Not shown (bought before the trade history begins): '+DATA.unmatched.join(', ') : '')
+        : '';
       if (!list.length){
         rowsBox.innerHTML = '<div class="empty">No closed positions yet. Add them to closed_positions.csv and rebuild.</div>';
         return;
