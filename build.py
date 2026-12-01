@@ -59,7 +59,7 @@ RISK_FREE_DEFAULT = 0.036  # used for Sharpe when the CSV's money-market yield i
 
 # Where the Squarespace snippet should load live data from (leave "" to use the
 # data baked into dashboard.html). Example: "https://<you>.github.io/big-dashboard/data.json"
-DATA_URL = os.environ.get("BIG_DATA_URL", "https://arunima-deval.github.io/big-dashboard/data.json")
+DATA_URL = os.environ.get("BIG_DATA_URL", "https://arunima-deval.github.io/BIGfund/data.json")
 
 SECTORS_FILE = HERE / "sectors.json"   # ticker -> sector, remembered from CSV builds
 PITCHES_FILE = HERE / "pitches.json"   # ticker -> {pitched, memo, side}; fill this in by hand
